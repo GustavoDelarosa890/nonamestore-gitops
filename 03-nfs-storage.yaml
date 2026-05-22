@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: nfs-pv-mariadb-staging
+spec:
+  capacity:
+    storage: 5Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: nfs-client # El nombre de la StorageClass
+  nfs:
+    path: /srv/nfs/kubedata # La ruta de la carpeta compartida en tu servidor NFS
+    server: 192.168.92.135

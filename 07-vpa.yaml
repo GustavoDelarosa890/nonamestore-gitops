@@ -1,0 +1,26 @@
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: backend-vpa
+  namespace: staging
+spec:
+  # 1. ¿A quién vamos a escalar? Al Deployment de nuestro backend.
+  targetRef:
+    apiVersion: "apps/v1"
+    kind:       Deployment
+    name:       backend-go
+  # 2. ¿Cómo lo vamos a hacer? 
+  # "Auto" significa que K8s matará el Pod y lo recreará con los nuevos recursos si es necesario.
+  # En producción estricta a veces se usa "Off" solo para recibir recomendaciones sin reiniciar.
+  updatePolicy:
+    updateMode: "Recreate"
+  # 3. Límites de seguridad (Opcional pero recomendado para tu defensa)
+  resourcePolicy:
+    containerPolicies:
+      - containerName: '*'
+        minAllowed:
+          cpu: 50m
+          memory: 50Mi
+        maxAllowed:
+          cpu: 500m
+          memory: 500Mi

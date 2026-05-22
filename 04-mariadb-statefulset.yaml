@@ -1,0 +1,74 @@
+# 1. El Servicio Headless
+apiVersion: v1
+kind: Service
+metadata:
+  name: mariadb-service
+  namespace: staging
+  labels:
+    app: mariadb
+spec:
+  ports:
+    - port: 3306
+      name: mysql
+  clusterIP: None # Esto lo hace "Headless"
+  selector:
+    app: mariadb
+---
+# 2. El StatefulSet
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mariadb
+  namespace: staging
+spec:
+  serviceName: "mariadb-service"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mariadb
+  template:
+    metadata:
+      labels:
+        app: mariadb
+    spec:
+      containers:
+      - name: mariadb
+        image: mariadb:10.11 # Usamos una versión estable
+        ports:
+        - containerPort: 3306
+          name: mysql
+        env:
+        # Inyectamos las variables desde el Secret creado en el Paso 2
+        - name: MARIADB_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mariadb-credentials
+              key: mariadb-root-password
+        - name: MARIADB_DATABASE
+          valueFrom:
+            secretKeyRef:
+              name: mariadb-credentials
+              key: mariadb-database
+        - name: MARIADB_USER
+          valueFrom:
+            secretKeyRef:
+              name: mariadb-credentials
+              key: mariadb-user
+        - name: MARIADB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mariadb-credentials
+              key: mariadb-password
+        volumeMounts:
+        - name: mariadb-data
+          mountPath: /var/lib/mysql
+  # El PVC dinámico para amarrar el disco
+  volumeClaimTemplates:
+  - metadata:
+      name: mariadb-data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: "nfs-client"
+      resources:
+        requests:
+          storage: 5Gi
